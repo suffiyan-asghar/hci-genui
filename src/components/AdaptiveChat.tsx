@@ -9,6 +9,8 @@ import {
 } from "lucide-react";
 import { generateResponse } from "../data/mockResponses";
 import type { Emotion, Message, Variant } from "../types/study";
+import { STUDY_EVENTS } from "../types/research";
+import type { StudyEvent } from "../types/research";
 import {
   ExploreWorkspace,
   FocusWorkspace,
@@ -40,7 +42,13 @@ const configs: Record<
   },
 };
 
-export default function AdaptiveChat({ mode }: { mode: Emotion }) {
+export default function AdaptiveChat({
+  mode,
+  onActivity,
+}: {
+  mode: Emotion;
+  onActivity?: (event: StudyEvent) => void;
+}) {
   const [messages, setMessages] = useState<Message[]>([]);
   const [task, setTask] = useState("");
   const [questionVersion, setQuestionVersion] = useState(0);
@@ -69,6 +77,7 @@ export default function AdaptiveChat({ mode }: { mode: Emotion }) {
   const send = (text: string) => {
     const trimmed = text.trim();
     if (!trimmed || sending.current) return;
+    onActivity?.("prompt_sent");
     sending.current = true;
     setBusy(true);
     setPrompt("");
@@ -103,12 +112,30 @@ export default function AdaptiveChat({ mode }: { mode: Emotion }) {
     setResetVersion((v) => v + 1);
   };
   const taskId = `${resetVersion}:${questionVersion}`;
-  const props = { task, taskId, scenario, history, onSend: send, busy };
+  const props = {
+    task,
+    taskId,
+    scenario,
+    history,
+    onSend: send,
+    busy,
+    onActivity,
+  };
 
   return (
     <main
       className={`interaction-shell interaction-${mode.toLowerCase()}`}
       data-mode={mode}
+      onClickCapture={(event) => {
+        const target =
+          event.target instanceof Element
+            ? event.target.closest<HTMLButtonElement>(
+                "button[data-study-event]",
+              )
+            : null;
+        const action = target?.dataset.studyEvent as StudyEvent | undefined;
+        if (action && STUDY_EVENTS.includes(action)) onActivity?.(action);
+      }}
     >
       <div className="workspace-toolbar">
         <span>
@@ -120,7 +147,10 @@ export default function AdaptiveChat({ mode }: { mode: Emotion }) {
             className="subtle-button"
             aria-label="Conversation history"
             aria-expanded={historyOpen}
-            onClick={() => setHistoryOpen(!historyOpen)}
+            onClick={() => {
+              if (!historyOpen) onActivity?.("history_opened");
+              setHistoryOpen(!historyOpen);
+            }}
             disabled={!messages.length}
           >
             <History size={16} />

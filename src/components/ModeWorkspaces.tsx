@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import { getScenario } from "../data/mockResponses";
 import type { Scenario } from "../data/mockResponses";
+import type { StudyEvent } from "../types/research";
 
 interface Props {
   task: string;
@@ -26,9 +27,16 @@ interface Props {
   history: string[];
   onSend: (text: string) => void;
   busy: boolean;
+  onActivity?: (event: StudyEvent) => void;
 }
 
-export function FocusWorkspace({ task, scenario, onSend, busy }: Props) {
+export function FocusWorkspace({
+  task,
+  scenario,
+  onSend,
+  busy,
+  onActivity,
+}: Props) {
   const [step, setStep] = useState(0);
   const [smaller, setSmaller] = useState(false);
   const [finished, setFinished] = useState(false);
@@ -106,6 +114,7 @@ export function FocusWorkspace({ task, scenario, onSend, busy }: Props) {
                 </p>
                 <div className="focus-step-actions">
                   <button
+                    data-study-event="step_completed"
                     className="primary-button"
                     onClick={() => {
                       if (step === scenario.steps.length - 1) setFinished(true);
@@ -119,6 +128,7 @@ export function FocusWorkspace({ task, scenario, onSend, busy }: Props) {
                   <button
                     className="text-button"
                     aria-pressed={smaller}
+                    data-study-event={smaller ? undefined : "smaller_step"}
                     onClick={() => setSmaller(!smaller)}
                   >
                     {smaller ? "Show the original step" : "Make this smaller"}
@@ -130,7 +140,12 @@ export function FocusWorkspace({ task, scenario, onSend, busy }: Props) {
               </>
             )}
           </div>
-          <details className="full-plan">
+          <details
+            className="full-plan"
+            onToggle={(event) => {
+              if (event.currentTarget.open) onActivity?.("full_plan_opened");
+            }}
+          >
             <summary>
               See the whole plan <ChevronDown size={14} />
             </summary>
@@ -152,6 +167,7 @@ export function GuidedWorkspace({
   history,
   onSend,
   busy,
+  onActivity,
 }: Props) {
   const [step, setStep] = useState(0);
   const [panel, setPanel] = useState<"explanation" | "example">("explanation");
@@ -267,6 +283,7 @@ export function GuidedWorkspace({
                 <span className="lesson-number">STEP {step + 1} OF 3</span>
                 <button
                   className={`simple-toggle ${simple ? "active" : ""}`}
+                  data-study-event="plain_language_toggled"
                   aria-pressed={simple}
                   onClick={() => setSimple(!simple)}
                 >
@@ -294,6 +311,7 @@ export function GuidedWorkspace({
                             ? "example"
                             : "explanation";
                     setPanel(next);
+                    if (next === "example") onActivity?.("example_opened");
                     event.currentTarget
                       .querySelector<HTMLButtonElement>(`#${next}-tab`)
                       ?.focus();
@@ -314,6 +332,7 @@ export function GuidedWorkspace({
                 <button
                   role="tab"
                   id="example-tab"
+                  data-study-event="example_opened"
                   aria-selected={panel === "example"}
                   aria-controls="lesson-panel"
                   tabIndex={panel === "example" ? 0 : -1}
@@ -359,6 +378,7 @@ export function GuidedWorkspace({
                     className="secondary-button"
                     onClick={() => {
                       setNeedsHelp(true);
+                      onActivity?.("needs_help");
                       setSimple(true);
                       setPanel("example");
                     }}
@@ -370,8 +390,10 @@ export function GuidedWorkspace({
                     className="primary-button"
                     onClick={() => {
                       setUnderstood((previous) => [
+                        // Repeated activations are counted separately from distinct understood steps.
                         ...new Set([...previous, step]),
                       ]);
+                      onActivity?.("understood_step");
                       if (step < 2) choose(step + 1);
                       else setNeedsHelp(false);
                     }}
@@ -652,6 +674,7 @@ export function ExploreWorkspace({
                         previous === null ? 0 : (previous + 1) % 3,
                       )
                     }
+                    data-study-event="surprise_used"
                   >
                     <Sparkles size={14} />
                     Surprise me
@@ -674,6 +697,7 @@ export function ExploreWorkspace({
                         <div>
                           <button
                             className="explore-path"
+                            data-study-event="idea_explored"
                             aria-pressed={selected === index}
                             onClick={() => setSelected(index)}
                           >
@@ -681,6 +705,9 @@ export function ExploreWorkspace({
                           </button>
                           <button
                             className="save-idea"
+                            data-study-event={
+                              isSaved ? undefined : "idea_saved"
+                            }
                             aria-label={`${isSaved ? "Unsave" : "Save"} ${path.title}`}
                             aria-pressed={isSaved}
                             onClick={() => save(index)}
@@ -725,6 +752,11 @@ export function ExploreWorkspace({
                     <button
                       className="secondary-button"
                       onClick={() => save(selected)}
+                      data-study-event={
+                        saved.some((item) => item.id === `${task}:${selected}`)
+                          ? undefined
+                          : "idea_saved"
+                      }
                     >
                       <Bookmark size={15} />
                       {saved.some((item) => item.id === `${task}:${selected}`)

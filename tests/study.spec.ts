@@ -1,5 +1,12 @@
 import { expect, test } from "@playwright/test";
 
+test.beforeEach(async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("textbox", { name: "ERP / Student ID" }).fill("P12345");
+  await page.getByRole("checkbox", { name: /I agree to share/ }).check();
+  await page.getByRole("button", { name: "Enter the study" }).click();
+});
+
 const mode = (page: import("@playwright/test").Page) =>
   page.getByRole("combobox", { name: "Mode", exact: true });
 const ask = async (
