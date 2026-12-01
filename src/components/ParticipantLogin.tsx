@@ -63,6 +63,23 @@ export default function ParticipantLogin({
             </div>
           </span>
         </div>
+        <section className="project-team" aria-labelledby="project-team-title">
+          <h2 id="project-team-title">Group project</h2>
+          <dl>
+            <div>
+              <dt>Suffiyan Asghar Ali</dt>
+              <dd>ERP 29182</dd>
+            </div>
+            <div>
+              <dt>Rashid Hussain</dt>
+              <dd>ERP 29152</dd>
+            </div>
+            <div>
+              <dt>Uzair Ahmed</dt>
+              <dd>ERP 29173</dd>
+            </div>
+          </dl>
+        </section>
       </div>
       <section className="entry-card">
         <span className="entry-label">PARTICIPANT SIGN-IN</span>
